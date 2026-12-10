@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from piezas import Textos, Toma, historia, post, reel  # noqa: E402
+from piezas import Textos, Toma, cierre, historia, post, reel  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 FOTOS_CARTA = ROOT / "docs" / "fichas" / "img"
@@ -57,7 +57,8 @@ def foto(ref) -> Path:
 def toma(x, texto=None, dur=2.2) -> Toma:
     """x = ref simple o dict {"id": "V032", "inicio": 1.0, "dur": 2.5, "focus_y": .5}."""
     if isinstance(x, dict):
-        return Toma(foto(x["id"]), texto, inicio=x.get("inicio", 0.0), dur=x.get("dur", dur), focus_y=x.get("focus_y", .45))
+        return Toma(foto(x["id"]), texto, inicio=x.get("inicio", 0.0), dur=x.get("dur", dur), focus_y=x.get("focus_y", .45),
+                    rotulo=x.get("rotulo", ""))
     return Toma(foto(x), texto, dur=dur)
 
 
@@ -144,10 +145,30 @@ def build(lunes: dt.date) -> Path:
         piezas = []
         # 1) publicacion del feed
         if d["formato"] == "reel":
-            tomas = [toma(d["tomas"][0], t, 3.5)] + [toma(x) for x in d["tomas"][1:]]
+            lst = d["tomas"]
+            if d.get("gancho"):  # tomas con subtitulos y el texto completo en la ultima toma
+                tomas = [toma(x) for x in lst[:-1]] + [toma(lst[-1], t, 3.2)]
+            else:
+                tomas = [toma(lst[0], t, 3.5)] + [toma(x) for x in lst[1:]]
             r = reel(tomas, out / f"{base}-reel.mp4", d["tema"], d["detalle"])
             portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t, d.get("focus_y", .45))
             piezas.append(("Reel (feed + Facebook)", HORA_POST, r.name, portada.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
+        elif d["formato"] == "carrusel":
+            sl = d["slides"]
+            n = len(sl) + 1
+            nombres = []
+            for k, x in enumerate(sl, 1):
+                f = post(foto(x["foto"]), out / f"{base}-carrusel-{k:02d}.jpg",
+                         Textos(x.get("etiqueta", ""), x.get("titulo", ""), x.get("detalle", ""), precio=x.get("precio", "")),
+                         x.get("focus_y", .45), pagina=f"{k}/{n}", inicio=x.get("inicio", 0.0))
+                nombres.append(f.name)
+            fin = d["cierre"]
+            c = cierre(out / f"{base}-carrusel-{n:02d}.jpg", fin["titulo"], fin["detalle"], h=1350,
+                       extra=fin.get("extra", ""), pagina=f"{n}/{n}")
+            nombres.append(c.name)
+            piezas.append((f"Carrusel de {n} imágenes (Instagram + Facebook)", HORA_POST, f"{nombres[0]} … {nombres[-1]}",
+                           nombres[0], d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE +
+                           "\n\n[Subir en este orden: " + ", ".join(nombres) + "]"))
         else:
             p = post(foto(d["foto"]), out / f"{base}-post.jpg", t, d.get("focus_y", .45))
             piezas.append(("Post (Instagram + Facebook)", HORA_POST, p.name, p.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))

@@ -24,6 +24,7 @@ FONTS = Path(r"C:\Windows\Fonts")
 NAVY, TEAL, TEAL_L, ORANGE, CREAM, INK = "#193D48", "#70C2C0", "#A6DEDB", "#E08316", "#F7F4EE", "#172E38"
 SERIF, SANS, SANS_B, SANS_SB = "georgia.ttf", "segoeui.ttf", "segoeuib.ttf", "seguisb.ttf"
 CUENTA = "@costamarbarracevichera"
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".3gp", ".webm"}
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -158,23 +159,64 @@ def overlay(w: int, h: int, t: Textos, zona: float) -> Image.Image:
     return lay
 
 
-def _foto(src: Path | str, w: int, h: int, focus_y: float) -> Image.Image:
-    return cover(Image.open(src), w, h, focus_y).convert("RGBA")
+def imagen(src: Path | str, t: float = 0.0) -> Image.Image:
+    """Abre una foto, o toma el cuadro del segundo t si es un video."""
+    src = Path(src)
+    if src.suffix.lower() not in VIDEO_EXT:
+        return Image.open(src)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "cuadro.jpg"
+        subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-ss", f"{t}", "-i", str(src), "-frames:v", "1",
+                        "-q:v", "2", str(out)], check=True)
+        return Image.open(out).copy()
 
 
-def post(foto, salida, t: Textos, focus_y: float = .45) -> Path:
+def _foto(src: Path | str, w: int, h: int, focus_y: float, t: float = 0.0) -> Image.Image:
+    return cover(imagen(src, t), w, h, focus_y).convert("RGBA")
+
+
+def pagina_chip(img: Image.Image, texto: str) -> None:
+    """Indicador de carrusel arriba a la derecha (ej. 2/6)."""
+    d = ImageDraw.Draw(img)
+    f = font(SANS_B, 34)
+    tw = d.textlength(texto, font=f)
+    x1, y0 = img.width - 80, 96
+    d.rounded_rectangle((x1 - tw - 44, y0, x1, y0 + 62), radius=31, fill=(25, 61, 72, 210))
+    d.text((x1 - tw - 22, y0 + 9), texto, font=f, fill="white")
+
+
+def rotulo(w: int, h: int, texto: str) -> Image.Image:
+    """Capa de subtitulo corto para una toma de reel (3-6 palabras), legible sin sonido."""
+    lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    lay.alpha_composite(logo_chip(90), (80, 80))
+    d = ImageDraw.Draw(lay)
+    f = font(SANS_B, 72)
+    lineas = wrap(d, texto, f, w - 260)[:2]
+    lh = round(f.size * 1.2)
+    bw = max(d.textlength(l, font=f) for l in lineas) + 80
+    bh = lh * len(lineas) + 50
+    y0 = round(h * .70)
+    d.rounded_rectangle(((w - bw) / 2, y0, (w + bw) / 2, y0 + bh), radius=28, fill=(25, 61, 72, 225))
+    for i, l in enumerate(lineas):
+        d.text(((w - d.textlength(l, font=f)) / 2, y0 + 22 + i * lh), l, font=f, fill="white")
+    return lay
+
+
+def post(foto, salida, t: Textos, focus_y: float = .45, pagina: str = "", inicio: float = 0.0) -> Path:
     w, h = 1080, 1350
-    img = _foto(foto, w, h, focus_y)
+    img = _foto(foto, w, h, focus_y, inicio)
     img.alpha_composite(overlay(w, h, t, .6))
+    if pagina:
+        pagina_chip(img, pagina)
     salida = Path(salida)
     salida.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(salida, quality=92)
     return salida
 
 
-def historia(foto, salida, t: Textos, focus_y: float = .4) -> Path:
+def historia(foto, salida, t: Textos, focus_y: float = .4, inicio: float = 0.0) -> Path:
     w, h = 1080, 1920
-    img = _foto(foto, w, h, focus_y)
+    img = _foto(foto, w, h, focus_y, inicio)
     img.alpha_composite(overlay(w, h, t, .62))
     salida = Path(salida)
     salida.parent.mkdir(parents=True, exist_ok=True)
@@ -182,15 +224,17 @@ def historia(foto, salida, t: Textos, focus_y: float = .4) -> Path:
     return salida
 
 
-def cierre(salida, titulo: str, detalle: str, pie: str = "Reserva por WhatsApp +56 9 6283 8538") -> Path:
-    """Placa final del reel: fondo de marca, logo grande, llamado a la accion."""
-    w, h = 1080, 1920
+def cierre(salida, titulo: str, detalle: str, pie: str = "Reserva por WhatsApp +56 9 6283 8538",
+           h: int = 1920, extra: str = "", pagina: str = "") -> Path:
+    """Placa final (reel 1080x1920 o carrusel 1080x1350): fondo de marca, logo grande, llamado a la accion."""
+    w = 1080
     img = Image.new("RGBA", (w, h), NAVY)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, w, 22), fill=TEAL)
-    chip = logo_chip(260)
-    img.alpha_composite(chip, ((w - chip.width) // 2, 520))
-    y = 520 + chip.height + 90
+    chip = logo_chip(260 if h > 1500 else 200)
+    y0 = round(h * (.27 if h > 1500 else .12))
+    img.alpha_composite(chip, ((w - chip.width) // 2, y0))
+    y = y0 + chip.height + (90 if h > 1500 else 60)
     for txt, f, col in ((titulo, font(SERIF, 84), "white"), (detalle, font(SANS_SB, 50), TEAL_L)):
         for line in wrap(d, txt, f, w - 160):
             d.text(((w - d.textlength(line, font=f)) / 2, y), line, font=f, fill=col)
@@ -200,8 +244,16 @@ def cierre(salida, titulo: str, detalle: str, pie: str = "Reserva por WhatsApp +
     bw = d.textlength(pie, font=f) + 90
     d.rounded_rectangle(((w - bw) / 2, y + 40, (w + bw) / 2, y + 40 + 110), radius=55, fill=ORANGE)
     d.text(((w - d.textlength(pie, font=f)) / 2, y + 68), pie, font=f, fill=INK)
+    if extra:
+        f = font(SANS_SB, 40)
+        y2 = y + 200
+        for line in wrap(d, extra, f, w - 200):
+            d.text(((w - d.textlength(line, font=f)) / 2, y2), line, font=f, fill=TEAL_L)
+            y2 += round(f.size * 1.3)
     f = font(SANS, 40)
-    d.text(((w - d.textlength(CUENTA, font=f)) / 2, h - 200), CUENTA, font=f, fill="#DCE9EA")
+    d.text(((w - d.textlength(CUENTA, font=f)) / 2, h - (200 if h > 1500 else 120)), CUENTA, font=f, fill="#DCE9EA")
+    if pagina:
+        pagina_chip(img, pagina)
     salida = Path(salida)
     img.convert("RGB").save(salida, quality=95)
     return salida
@@ -214,9 +266,8 @@ class Toma:
     inicio: float = 0.0         # segundo de inicio si es video
     dur: float = 3.0            # duracion del tramo
     focus_y: float = .45
+    rotulo: str = ""            # subtitulo corto de la toma (si no hay texto completo)
 
-
-VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".3gp", ".webm"}
 
 
 def reel(tomas: list[Toma], salida, cierre_titulo: str, cierre_detalle: str, fps: int = 30) -> Path:
@@ -236,6 +287,8 @@ def reel(tomas: list[Toma], salida, cierre_titulo: str, cierre_detalle: str, fps
                 tm = Toma(src, None, dur=2.5)
             elif tm.texto:
                 overlay(w, h, tm.texto, .64).save(ov)
+            elif tm.rotulo:
+                rotulo(w, h, tm.rotulo).save(ov)
             else:
                 lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
                 lay.alpha_composite(logo_chip(90), (80, 80))
@@ -248,7 +301,7 @@ def reel(tomas: list[Toma], salida, cierre_titulo: str, cierre_detalle: str, fps
                       f"[b][1:v]overlay=0:0,format=yuv420p[v]")
             else:
                 base = tmp / f"f{i}.jpg"
-                cover(Image.open(tm.fuente), w * 2, h * 2, tm.focus_y).save(base, quality=95)  # margen para el zoom
+                cover(imagen(tm.fuente), w * 2, h * 2, tm.focus_y).save(base, quality=95)  # margen para el zoom
                 vin = ["-loop", "1", "-t", f"{tm.dur}", "-i", str(base)]
                 vf = (f"[0:v]zoompan=z='min(1+0.10*on/{n},1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
                       f"d={n}:s={w}x{h}:fps={fps},setsar=1[b];[b][1:v]overlay=0:0,format=yuv420p[v]")
