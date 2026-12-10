@@ -25,12 +25,46 @@ DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Doming
 TAGS_BASE = "#CostaMar #CostaMarBarraCevichera #Quillota #ComidaPeruana #Cevicheria #RegionDeValparaiso"
 
 
+_INV: dict[str, str] | None = None
+
+
+def inventario() -> dict[str, str]:
+    """ID del catalogo (F001, V001...) -> ruta del archivo en contenido/entrada."""
+    global _INV
+    if _INV is None:
+        import csv
+        f = ROOT / "contenido" / "catalogo" / "inventario.csv"
+        _INV = {}
+        if f.exists():
+            with open(f, encoding="utf-8-sig") as fh:
+                _INV = {r["id"]: r["archivo"] for r in csv.DictReader(fh, delimiter=";")}
+    return _INV
+
+
 def foto(ref) -> Path:
-    """ref = codigo Fudo (usa la foto de la carta) o ruta a un archivo de contenido/."""
+    """ref = codigo Fudo (foto de la carta), ID del catalogo (F058, V032) o ruta dentro de contenido/."""
     if isinstance(ref, int):
         return FOTOS_CARTA / f"{ref}.webp"
+    if isinstance(ref, str) and ref[:1] in "FV" and ref[1:].isdigit():
+        rel = inventario().get(ref)
+        if not rel:
+            raise SystemExit(f"No encuentro {ref} en contenido/catalogo/inventario.csv")
+        return ROOT / "contenido" / "entrada" / rel
     p = Path(ref)
     return p if p.is_absolute() else ROOT / "contenido" / p
+
+
+def toma(x, texto=None, dur=2.2) -> Toma:
+    """x = ref simple o dict {"id": "V032", "inicio": 1.0, "dur": 2.5, "focus_y": .5}."""
+    if isinstance(x, dict):
+        return Toma(foto(x["id"]), texto, inicio=x.get("inicio", 0.0), dur=x.get("dur", dur), focus_y=x.get("focus_y", .45))
+    return Toma(foto(x), texto, dur=dur)
+
+
+def cargar_plan(lunes: dt.date) -> list[dict]:
+    """Usa contenido/planes/<lunes>.json si existe; si no, el PLAN base de este archivo."""
+    f = ROOT / "contenido" / "planes" / f"{lunes.isoformat()}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else PLAN
 
 
 # ------------------------------------------------------------------ plan base (PROPUESTA: el dueno confirma promos y precios)
@@ -100,8 +134,9 @@ HORA_POST, HORA_HOY, HORA_MANANA = "11:00", "12:00", "17:30"
 def build(lunes: dt.date) -> Path:
     out = SALIDA / lunes.isoformat()
     out.mkdir(parents=True, exist_ok=True)
+    plan = cargar_plan(lunes)
     filas = []
-    for i, d in enumerate(PLAN):
+    for i, d in enumerate(plan):
         fecha = lunes + dt.timedelta(days=i)
         dia = DIAS[fecha.weekday()]
         base = f"{fecha.isoformat()}-{dia.lower().replace('é', 'e')}"
@@ -109,22 +144,22 @@ def build(lunes: dt.date) -> Path:
         piezas = []
         # 1) publicacion del feed
         if d["formato"] == "reel":
-            tomas = [Toma(foto(d["tomas"][0]), t, dur=3.5)] + [Toma(foto(x), None, dur=2.2) for x in d["tomas"][1:]]
+            tomas = [toma(d["tomas"][0], t, 3.5)] + [toma(x) for x in d["tomas"][1:]]
             r = reel(tomas, out / f"{base}-reel.mp4", d["tema"], d["detalle"])
-            portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t)
+            portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t, d.get("focus_y", .45))
             piezas.append(("Reel (feed + Facebook)", HORA_POST, r.name, portada.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         else:
-            p = post(foto(d["foto"]), out / f"{base}-post.jpg", t)
+            p = post(foto(d["foto"]), out / f"{base}-post.jpg", t, d.get("focus_y", .45))
             piezas.append(("Post (Instagram + Facebook)", HORA_POST, p.name, p.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         # 2) historia "hoy"
         h1 = historia(foto(d["foto"]), out / f"{base}-historia-hoy.jpg",
                       Textos("HOY · " + d["etiqueta"], d["titulo"], d["detalle"], precio=d["precio"]))
         piezas.append(("Historia: hoy", HORA_HOY, h1.name, h1.name, "Agrega sticker de enlace a WhatsApp o de ubicación."))
         # 3) historia "manana" (adelanto del dia siguiente)
-        sig = PLAN[i + 1] if i + 1 < len(PLAN) else None
-        h2 = historia(foto(sig["foto"] if sig else 97), out / f"{base}-historia-manana.jpg",
-                      Textos("MAÑANA" if sig else "FIN DE SEMANA", sig["titulo"] if sig else "Te esperamos",
-                             sig["detalle"] if sig else "Viernes y sábado hasta las 22:00"))
+        sig = plan[i + 1] if i + 1 < len(plan) else None
+        h2 = historia(foto(sig["foto"] if sig else d.get("foto_finde", 97)), out / f"{base}-historia-manana.jpg",
+                      Textos("MAÑANA" if sig else "FIN DE SEMANA", sig["titulo"] if sig else d.get("finde_titulo", "Te esperamos"),
+                             sig["detalle"] if sig else d.get("finde_detalle", "Viernes y sábado hasta las 22:00")))
         piezas.append(("Historia: adelanto", HORA_MANANA, h2.name, h2.name, d["manana"]))
         filas.append((fecha, dia, d["tema"], piezas))
     escribir_calendario(out, lunes, filas)
