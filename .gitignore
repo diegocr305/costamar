@@ -62,3 +62,6 @@ private-reports/
 docs/ai-context/Untitled spreadsheet - Ventas.csv
 __pycache__/
 *.py[cod]
+
+# Material audiovisual para redes (pesado, no va a git)
+/contenido/
