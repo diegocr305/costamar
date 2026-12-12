@@ -1,0 +1,51 @@
+<section class="redes">
+  <header class="page-head"><div><span class="eyebrow">Instagram y Facebook · @costamarbarracevichera</span><h1>Contenido para redes</h1><p>Cada pieza trae su hora, el texto listo para copiar y los archivos para descargar. Desde el celular, descarga y publica directo.</p></div></header>
+
+  <div class="selector">
+    <label>Semana
+      <select [(ngModel)]="seleccion" (ngModelChange)="cargar()" [disabled]="loading()">
+        @for (s of semanas(); track s.id) { <option [value]="s.id">{{ s.titulo }}</option> }
+      </select>
+    </label>
+    <p class="tip">Reels: agrega la música desde Instagram al subirlos. Historias: agrega el sticker de enlace a WhatsApp.</p>
+  </div>
+
+  @if (error()) { <p class="state" role="alert">{{ error() }}</p> }
+  @if (loading()) { <p class="state" role="status">Cargando contenido…</p> }
+  @else if (!semana() && !error()) { <p class="state">Todavía no hay contenido subido.</p> }
+
+  @if (semana(); as s) {
+    @for (d of s.dias; track d.fecha) {
+      <article class="dia">
+        <h2>{{ d.dia }} {{ fecha(d.fecha) }} <small>{{ d.tema }}</small></h2>
+        @for (p of d.piezas; track $index; let i = $index) {
+          @let id = d.fecha + '-' + i;
+          <div class="pieza" [class.hecha]="hechos()[id]">
+            <div class="media">
+              @if (p.archivos[0]?.video) {
+                <video [src]="p.archivos[0].url" [poster]="p.portadaUrl" controls muted playsinline preload="none"></video>
+              } @else {
+                <img [src]="p.portadaUrl" [alt]="p.tipo" loading="lazy" />
+              }
+            </div>
+            <div class="meta">
+              <span class="hora">{{ p.hora }}</span>
+              <b>{{ p.tipo }}</b>
+              <pre>{{ p.texto }}</pre>
+              <div class="acciones">
+                <button type="button" class="cm-button cm-button--primary" (click)="copiar(p, id)">{{ copiado() === id ? 'Copiado ✓' : 'Copiar texto' }}</button>
+                @if (p.archivos.length > 1) { <button type="button" class="cm-button" (click)="descargarTodo(p)">Descargar todo ({{ p.archivos.length }})</button> }
+                <label class="check"><input type="checkbox" [checked]="hechos()[id]" (change)="marcar(id)" /> Programado</label>
+              </div>
+              <ul class="archivos">
+                @for (a of p.archivos; track a.nombre) {
+                  <li><a [href]="descarga(a)" [attr.download]="a.nombre" target="_blank" rel="noopener">⬇ {{ a.nombre }}</a></li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </article>
+    }
+  }
+</section>

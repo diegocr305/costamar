@@ -13,6 +13,7 @@ export interface NavSection {
  * con roleGuard para que ocultar no sea la única defensa.
  */
 export const NAV_SECTIONS: NavSection[] = [
+  { label: 'Redes sociales', path: '/redes', roles: ['superadmin', 'admin', 'manager'] },
   {label:'Radar comercial',path:'/radar',roles:['superadmin','admin']},
   {label:'Reservas',path:'/reservas',roles:['superadmin','admin','manager','cashier']},
   { label: 'Socios y preferencias', path: '/club/socios', roles: ['superadmin','admin'] },
@@ -56,6 +57,6 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 export function sectionsForRole(role: UserRole): NavSection[] {
-  const order = ['/dashboard', '/reservas', '/radar', '/club/validar', '/club/historial', '/club/campanas', '/club/recordatorios', '/club/socios', '/carta', '/pedidos', '/inventario', '/usuarios'];
+  const order = ['/dashboard', '/reservas', '/radar', '/club/validar', '/club/historial', '/club/campanas', '/club/recordatorios', '/club/socios', '/redes', '/carta', '/pedidos', '/inventario', '/usuarios'];
   return NAV_SECTIONS.filter((s) => s.roles.includes(role)).sort((a, b) => order.indexOf(a.path) - order.indexOf(b.path));
 }

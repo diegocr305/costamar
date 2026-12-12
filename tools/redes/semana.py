@@ -213,6 +213,22 @@ def escribir_calendario(out: Path, lunes: dt.date, filas) -> None:
 <label><input type="checkbox"> Programado</label></div></div>""")
         cards.append(f"<section><h2>{dia} {fecha:%d-%m} <small>{html.escape(tema)}</small></h2>{''.join(items)}</section>")
     (out / "textos.txt").write_text("\n".join(txt), encoding="utf-8")
+    # contenido.json: lo lee el panel admin (seccion Redes sociales) despues de subir.py
+    dias = []
+    for fecha, dia, tema, piezas in filas:
+        lst = []
+        for tipo, hora, archivo, miniatura, texto in piezas:
+            if " … " in archivo and "[Subir en este orden: " in texto:
+                archivos = texto.split("[Subir en este orden: ", 1)[1].rstrip("]").split(", ")
+                texto = texto.split("\n\n[Subir en este orden: ", 1)[0]
+            else:
+                archivos = [archivo] + ([miniatura] if miniatura != archivo else [])
+            lst.append({"tipo": tipo, "hora": hora, "archivos": archivos, "portada": miniatura, "texto": texto})
+        dias.append({"fecha": fecha.isoformat(), "dia": dia, "tema": tema, "piezas": lst})
+    titulo = " y ".join(f"{d['dia']} {d['fecha'][8:10]}" for d in dias) if len(dias) <= 2 else \
+        f"Semana del {dias[0]['fecha'][8:10]}-{dias[0]['fecha'][5:7]} al {dias[-1]['fecha'][8:10]}-{dias[-1]['fecha'][5:7]}"
+    (out / "contenido.json").write_text(json.dumps({"id": out.name, "titulo": titulo, "dias": dias},
+                                                   ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "calendario.html").write_text(f"""<!doctype html><html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Contenido semana {lunes:%d-%m}</title>
 <style>

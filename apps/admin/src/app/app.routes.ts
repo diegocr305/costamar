@@ -21,6 +21,7 @@ export const routes: Routes = [
       import('./layout/shell.component').then((m) => m.ShellComponent),
     canActivate: [authGuard],
     children: [
+      {path:'redes',canActivate:[roleGuard(['superadmin','admin','manager'])],loadComponent:()=>import('./features/redes/redes.component').then(m=>m.RedesComponent)},
       {path:'radar',canActivate:[roleGuard(['superadmin','admin'])],loadComponent:()=>import('./features/radar/radar.component').then(m=>m.RadarComponent)},
       {path:'reservas',canActivate:[roleGuard(['superadmin','admin','manager','cashier'])],loadComponent:()=>import('./features/reservas/reservas.component').then(m=>m.ReservasAdminComponent)},
       {
