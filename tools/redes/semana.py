@@ -57,7 +57,7 @@ def foto(ref) -> Path:
 def toma(x, texto=None, dur=2.2) -> Toma:
     """x = ref simple o dict {"id": "V032", "inicio": 1.0, "dur": 2.5, "focus_y": .5}."""
     if isinstance(x, dict):
-        return Toma(foto(x["id"]), texto, inicio=x.get("inicio", 0.0), dur=x.get("dur", dur), focus_y=x.get("focus_y", .45),
+        return Toma(foto(x["id"]), texto, inicio=x.get("inicio", 0.0), dur=x.get("dur", dur), focus_y=x.get("focus_y", .55),
                     rotulo=x.get("rotulo", ""))
     return Toma(foto(x), texto, dur=dur)
 
@@ -141,7 +141,10 @@ def build(lunes: dt.date) -> Path:
         fecha = lunes + dt.timedelta(days=i)
         dia = DIAS[fecha.weekday()]
         base = f"{fecha.isoformat()}-{dia.lower().replace('é', 'e')}"
-        t = Textos(d["etiqueta"], d["titulo"], d["detalle"], precio=d["precio"])
+        def tx(x, etiqueta=None):
+            return Textos(etiqueta=x.get("etiqueta", "") if etiqueta is None else etiqueta, titulo=x.get("titulo", ""),
+                          acento=x.get("acento", ""), detalle=x.get("detalle", ""), precio=x.get("precio", ""))
+        t = tx(d)
         piezas = []
         # 1) publicacion del feed
         if d["formato"] == "reel":
@@ -150,8 +153,8 @@ def build(lunes: dt.date) -> Path:
                 tomas = [toma(x) for x in lst[:-1]] + [toma(lst[-1], t, 3.2)]
             else:
                 tomas = [toma(lst[0], t, 3.5)] + [toma(x) for x in lst[1:]]
-            r = reel(tomas, out / f"{base}-reel.mp4", d["tema"], d["detalle"])
-            portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t, d.get("focus_y", .45))
+            r = reel(tomas, out / f"{base}-reel.mp4", d["titulo"], d["detalle"], cierre_acento=d.get("acento", ""))
+            portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t, d.get("focus_y", .55))
             piezas.append(("Reel (feed + Facebook)", HORA_POST, r.name, portada.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         elif d["formato"] == "carrusel":
             sl = d["slides"]
@@ -159,28 +162,29 @@ def build(lunes: dt.date) -> Path:
             nombres = []
             for k, x in enumerate(sl, 1):
                 f = post(foto(x["foto"]), out / f"{base}-carrusel-{k:02d}.jpg",
-                         Textos(x.get("etiqueta", ""), x.get("titulo", ""), x.get("detalle", ""), precio=x.get("precio", "")),
-                         x.get("focus_y", .45), pagina=f"{k}/{n}", inicio=x.get("inicio", 0.0))
+                         tx(x),
+                         x.get("focus_y", .55), pagina=f"{k}/{n}", inicio=x.get("inicio", 0.0))
                 nombres.append(f.name)
             fin = d["cierre"]
             c = cierre(out / f"{base}-carrusel-{n:02d}.jpg", fin["titulo"], fin["detalle"], h=1350,
-                       extra=fin.get("extra", ""), pagina=f"{n}/{n}")
+                       extra=fin.get("extra", ""), pagina=f"{n}/{n}", acento=fin.get("acento", ""))
             nombres.append(c.name)
             piezas.append((f"Carrusel de {n} imágenes (Instagram + Facebook)", HORA_POST, f"{nombres[0]} … {nombres[-1]}",
                            nombres[0], d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE +
                            "\n\n[Subir en este orden: " + ", ".join(nombres) + "]"))
         else:
-            p = post(foto(d["foto"]), out / f"{base}-post.jpg", t, d.get("focus_y", .45))
+            p = post(foto(d["foto"]), out / f"{base}-post.jpg", t, d.get("focus_y", .55))
             piezas.append(("Post (Instagram + Facebook)", HORA_POST, p.name, p.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         # 2) historia "hoy"
         h1 = historia(foto(d["foto"]), out / f"{base}-historia-hoy.jpg",
-                      Textos("HOY · " + d["etiqueta"], d["titulo"], d["detalle"], precio=d["precio"]))
+                      tx(d, "HOY · " + d["etiqueta"]))
         piezas.append(("Historia: hoy", HORA_HOY, h1.name, h1.name, "Agrega sticker de enlace a WhatsApp o de ubicación."))
         # 3) historia "manana" (adelanto del dia siguiente)
         sig = plan[i + 1] if i + 1 < len(plan) else None
         h2 = historia(foto(sig["foto"] if sig else d.get("foto_finde", 97)), out / f"{base}-historia-manana.jpg",
-                      Textos("MAÑANA" if sig else "FIN DE SEMANA", sig["titulo"] if sig else d.get("finde_titulo", "Te esperamos"),
-                             sig["detalle"] if sig else d.get("finde_detalle", "Viernes y sábado hasta las 22:00")))
+                      tx(sig, "MAÑANA") if sig else Textos(etiqueta="FIN DE SEMANA", titulo=d.get("finde_titulo", "Te esperamos"),
+                                                            acento=d.get("finde_acento", ""),
+                                                            detalle=d.get("finde_detalle", "Viernes y sábado hasta las 22:00")))
         piezas.append(("Historia: adelanto", HORA_MANANA, h2.name, h2.name, d["manana"]))
         filas.append((fecha, dia, d["tema"], piezas))
     escribir_calendario(out, lunes, filas)
