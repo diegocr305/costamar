@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import unicodedata
 import sys
 from pathlib import Path
 
@@ -138,9 +139,11 @@ def build(lunes: dt.date) -> Path:
     plan = cargar_plan(lunes)
     filas = []
     for i, d in enumerate(plan):
-        fecha = lunes + dt.timedelta(days=i)
+        fecha = dt.date.fromisoformat(d["fecha"]) if d.get("fecha") else lunes + dt.timedelta(days=i)
+        horas = d.get("horas", {})
+        H_POST, H_HOY, H_MAN = horas.get("post", HORA_POST), horas.get("hoy", HORA_HOY), horas.get("manana", HORA_MANANA)
         dia = DIAS[fecha.weekday()]
-        base = f"{fecha.isoformat()}-{dia.lower().replace('é', 'e')}"
+        base = f"{fecha.isoformat()}-{unicodedata.normalize('NFKD', dia.lower()).encode('ascii', 'ignore').decode()}"
         def tx(x, etiqueta=None):
             return Textos(etiqueta=x.get("etiqueta", "") if etiqueta is None else etiqueta, titulo=x.get("titulo", ""),
                           acento=x.get("acento", ""), detalle=x.get("detalle", ""), precio=x.get("precio", ""))
@@ -155,7 +158,7 @@ def build(lunes: dt.date) -> Path:
                 tomas = [toma(lst[0], t, 3.5)] + [toma(x) for x in lst[1:]]
             r = reel(tomas, out / f"{base}-reel.mp4", d["titulo"], d["detalle"], cierre_acento=d.get("acento", ""))
             portada = post(foto(d["foto"]), out / f"{base}-reel-portada.jpg", t, d.get("focus_y", .55))
-            piezas.append(("Reel (feed + Facebook)", HORA_POST, r.name, portada.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
+            piezas.append(("Reel (feed + Facebook)", H_POST, r.name, portada.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         elif d["formato"] == "carrusel":
             sl = d["slides"]
             n = len(sl) + 1
@@ -169,23 +172,26 @@ def build(lunes: dt.date) -> Path:
             c = cierre(out / f"{base}-carrusel-{n:02d}.jpg", fin["titulo"], fin["detalle"], h=1350,
                        extra=fin.get("extra", ""), pagina=f"{n}/{n}", acento=fin.get("acento", ""))
             nombres.append(c.name)
-            piezas.append((f"Carrusel de {n} imágenes (Instagram + Facebook)", HORA_POST, f"{nombres[0]} … {nombres[-1]}",
+            piezas.append((f"Carrusel de {n} imágenes (Instagram + Facebook)", H_POST, f"{nombres[0]} … {nombres[-1]}",
                            nombres[0], d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE +
                            "\n\n[Subir en este orden: " + ", ".join(nombres) + "]"))
         else:
             p = post(foto(d["foto"]), out / f"{base}-post.jpg", t, d.get("focus_y", .55))
-            piezas.append(("Post (Instagram + Facebook)", HORA_POST, p.name, p.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
+            piezas.append(("Post (Instagram + Facebook)", H_POST, p.name, p.name, d["texto"] + "\n\n" + d["tags"] + " " + TAGS_BASE))
         # 2) historia "hoy"
-        h1 = historia(foto(d["foto"]), out / f"{base}-historia-hoy.jpg",
-                      tx(d, "HOY · " + d["etiqueta"]))
-        piezas.append(("Historia: hoy", HORA_HOY, h1.name, h1.name, "Agrega sticker de enlace a WhatsApp o de ubicación."))
+        h1 = historia(foto(d.get("foto_hoy", d["foto"])), out / f"{base}-historia-hoy.jpg",
+                      tx(d, "HOY · " + d["etiqueta"]), d.get("focus_y", .5), d.get("inicio_hoy", 0.0))
+        piezas.append(("Historia: hoy", H_HOY, h1.name, h1.name, "Agrega sticker de enlace a WhatsApp o de ubicación."))
+        for k, x in enumerate(d.get("historias_extra", []), 1):
+            hx = historia(foto(x["foto"]), out / f"{base}-historia-extra-{k}.jpg", tx(x), x.get("focus_y", .5), x.get("inicio", 0.0))
+            piezas.append((f"Historia: {x.get('nombre', 'extra')}", x.get("hora", H_HOY), hx.name, hx.name, x.get("nota", "")))
         # 3) historia "manana" (adelanto del dia siguiente)
-        sig = plan[i + 1] if i + 1 < len(plan) else None
+        sig = plan[i + 1] if i + 1 < len(plan) else d.get("siguiente")
         h2 = historia(foto(sig["foto"] if sig else d.get("foto_finde", 97)), out / f"{base}-historia-manana.jpg",
                       tx(sig, "MAÑANA") if sig else Textos(etiqueta="FIN DE SEMANA", titulo=d.get("finde_titulo", "Te esperamos"),
                                                             acento=d.get("finde_acento", ""),
                                                             detalle=d.get("finde_detalle", "Viernes y sábado hasta las 22:00")))
-        piezas.append(("Historia: adelanto", HORA_MANANA, h2.name, h2.name, d["manana"]))
+        piezas.append(("Historia: adelanto", H_MAN, h2.name, h2.name, d["manana"]))
         filas.append((fecha, dia, d["tema"], piezas))
     escribir_calendario(out, lunes, filas)
     return out
@@ -234,6 +240,5 @@ button{{background:#E08316;color:#172E38;border:0;border-radius:8px;padding:8px 
 if __name__ == "__main__":
     hoy = dt.date.today()
     lunes = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else hoy + dt.timedelta(days=(7 - hoy.weekday()) % 7 or 7)
-    if lunes.weekday() != 0:
-        raise SystemExit("La fecha debe ser un lunes")
+    # la fecha es el primer dia del plan (normalmente un lunes; fines de semana usan "fecha" en cada dia)
     print("OK", build(lunes))
