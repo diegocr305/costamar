@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Propuesta nocturna de Costa Mar: dos cartas (comida y tragos) para los QR de las mesas.
  * Los datos salen de las cartas finales de Canva. Para cambiar un precio o un plato, edita este archivo y despliega la web.
  *
@@ -41,7 +41,7 @@ export const COMIDA: CartaNoche = {
       items: [
         { nombre: 'Tortitas de choclo', desc: 'Coronadas con palta y rellenas de tartar acevichado.', precio: 14990 },
         { nombre: 'Ostiones a la parmesana', desc: 'Ostiones sazonados y gratinados con el toque especial de la casa.', precio: 14990, sugerido: true },
-        { nombre: 'Machas a la parmesana', desc: 'Frescas machas sazonadas y gratinadas con la sazón de siempre.', precio: 10000 },
+        { nombre: 'Machas a la parmesana', desc: 'Frescas machas sazonadas y gratinadas con la sazón de siempre.', precio: 13990 },
         { nombre: 'Patacones acevichados', desc: 'Servido como base de nuestro ceviche especial.', precio: 14990 },
         { nombre: 'Choritos a la chalaca', desc: 'Choritos frescos con cebolla, tomate, ají y limón.', precio: 12990 },
       ],
