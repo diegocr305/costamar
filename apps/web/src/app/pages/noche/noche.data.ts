@@ -111,7 +111,7 @@ export const TRAGOS: CartaNoche = {
         { nombre: 'Peruvian Mule', desc: 'Pisco, maracuyá, triple sec y ginger beer.', precio: 6990, sugerido: true },
         { nombre: 'Mojito de la Buena', desc: 'Ron, jarabe de maracuyá y mix de berries.', precio: 6990 },
         { nombre: 'Berry el Bravo', desc: 'Gin Bombay, mix de berries y Saint Germain, servido con agua tónica.', precio: 6990 },
-        { nombre: 'El Viajero', desc: 'Whiskey, aguaymanto, maracuyá y angostura.', precio: 6990 },
+        { nombre: 'El Viajero', desc: 'Whiskey, aguaymiel, maracuyá y angostura.', precio: 6990 },
         { nombre: 'Enigma Jagger', desc: 'Pisco, jarabe de goma, maracuyá y Jägermeister y ginger ale.', precio: 6990 },
         { nombre: 'Mojito Tropical', desc: 'Bacardí de coco, almíbar de piña y pepino. Una versión refrescante del clásico mojito.', precio: 6990 },
         { nombre: 'La Colorada', desc: 'Gin Beefeater, almíbar de piña, maracuyá y cranberry. Un cóctel vibrante y refrescante.', precio: 6990 },
