@@ -12,6 +12,20 @@ export const routes: Routes = [
       import('./pages/carta/carta.component').then((m) => m.CartaComponent),
   },
   {
+    path: 'noche/comida',
+    data: { tipo: 'comida' },
+    loadComponent: () => import('./pages/noche/noche.component').then((m) => m.NocheComponent),
+  },
+  {
+    path: 'noche/tragos',
+    data: { tipo: 'tragos' },
+    loadComponent: () => import('./pages/noche/noche.component').then((m) => m.NocheComponent),
+  },
+  {
+    path: 'mesa',
+    loadComponent: () => import('./pages/noche/mesa.component').then((m) => m.MesaComponent),
+  },
+  {
     path: 'reservas',
     loadComponent: () =>
       import('./pages/reservas/reservas.component').then(

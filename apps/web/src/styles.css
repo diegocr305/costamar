@@ -106,3 +106,11 @@ button,input,select,textarea { font-family:inherit; }
 html { scroll-padding-top:100px; }
 @media(max-width:760px) { .cm-section { padding:3.5rem 1.25rem; } }
 @media(prefers-reduced-motion:reduce) { .cm-button { transition:none; } }
+
+/* Cartas de QR y /mesa: sin cabecera ni pie del sitio (ver core/plain-layout.ts). */
+body.cm-plain { background: #0c171c; }
+body.cm-plain .cm-header,
+body.cm-plain .cm-footer,
+body.cm-plain .cm-skip { display: none !important; }
+body.cm-plain main { padding: 0; margin: 0; }
+html:has(body.cm-plain) { scroll-behavior: smooth; }

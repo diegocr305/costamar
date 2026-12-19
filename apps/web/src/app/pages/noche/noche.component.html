@@ -1,0 +1,70 @@
+<div class="n">
+  <header class="n-top">
+    <a class="n-brand" routerLink="/" aria-label="Costa Mar Barra Cevichera">
+      <img src="assets/brand/costamar-logo.png" alt="" width="44" height="44" />
+    </a>
+    <nav class="n-switch" aria-label="Cartas de la noche">
+      <a routerLink="/noche/comida" [class.on]="carta().tipo === 'comida'" [attr.aria-current]="carta().tipo === 'comida' ? 'page' : null">Comida</a>
+      <a routerLink="/noche/tragos" [class.on]="carta().tipo === 'tragos'" [attr.aria-current]="carta().tipo === 'tragos' ? 'page' : null">Tragos</a>
+    </nav>
+  </header>
+
+  <section class="n-hero">
+    <p class="n-eyebrow"><span>{{ carta().eyebrow }}</span> · desde las 19:00</p>
+    <h1>{{ carta().titulo }} <em>{{ carta().acento }}</em></h1>
+    <p class="n-intro">{{ carta().intro }}</p>
+  </section>
+
+  <nav class="n-chips" #chips aria-label="Secciones de la carta">
+    @for (s of carta().secciones; track s.id) {
+      <a [href]="'#' + s.id" [attr.data-id]="s.id" [class.on]="activo() === s.id" (click)="ir($event, s.id)">{{ s.titulo }}</a>
+    }
+  </nav>
+
+  <main class="n-main">
+    @for (s of carta().secciones; track s.id) {
+      <section class="n-sec" [id]="s.id" [attr.aria-labelledby]="s.id + '-t'">
+        <header class="n-sec__head">
+          <h2 [id]="s.id + '-t'">{{ s.titulo }}</h2>
+          @if (s.lema) { <p class="n-lema">{{ s.lema }}</p> }
+          @if (s.nota) { <p class="n-nota">{{ s.nota }}</p> }
+        </header>
+        <div class="n-items">
+          @for (p of s.items; track p.nombre) {
+            <article class="n-item" [class.sug]="p.sugerido">
+              @if (p.foto) {
+                <img class="n-foto" [src]="'assets/noche/' + p.foto" [alt]="p.nombre" loading="lazy" width="640" height="400" />
+              }
+              <div class="n-item__top">
+                <h3>{{ p.nombre }}</h3>
+                @if (p.sugerido) { <span class="n-tag">Sugerido de la casa</span> }
+              </div>
+              @if (p.desc) { <p class="n-desc">{{ p.desc }}</p> }
+              @if (conPrecio(p) || p.compartir) {
+                <p class="n-precio">
+                  @if (p.precio !== undefined) { <span class="n-num">{{ fmt(p.precio) }}</span> }
+                  @for (v of p.variantes ?? []; track v.etiqueta) {
+                    <span class="n-var"><small>{{ v.etiqueta }}</small> {{ fmt(v.precio) }}</span>
+                  }
+                  @if (p.compartir) { <span class="n-share">Para compartir</span> }
+                </p>
+              }
+              @if (p.combina) { <p class="n-combina">Pídelo con <b>{{ p.combina }}</b></p> }
+            </article>
+          }
+        </div>
+      </section>
+    }
+  </main>
+
+  <aside class="n-cross" aria-label="Otra carta">
+    <p>{{ carta().cruzado.pregunta }}</p>
+    <a class="n-btn" [routerLink]="carta().cruzado.ruta">{{ carta().cruzado.boton }}</a>
+  </aside>
+
+  <footer class="n-foot">
+    <img src="assets/brand/costamar-logo.png" alt="Costa Mar Barra Cevichera" width="72" height="72" loading="lazy" />
+    <p><b>{{ business.name }}</b><br />Av. Rafael Ariztía 220, Local 1, Quillota</p>
+    <p class="n-small">Valores en pesos chilenos (CLP), IVA incluido.<br />@costamarbarracevichera</p>
+  </footer>
+</div>
