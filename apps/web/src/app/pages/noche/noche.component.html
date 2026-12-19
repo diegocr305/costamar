@@ -1,4 +1,4 @@
-<div class="n">
+﻿<div class="n">
   <header class="n-top">
     <a class="n-brand" routerLink="/" aria-label="Costa Mar Barra Cevichera">
       <img src="assets/brand/costamar-logo.png" alt="" width="44" height="44" />
@@ -36,7 +36,7 @@
                 <img class="n-foto" [src]="'assets/noche/' + p.foto" [alt]="p.nombre" loading="lazy" width="640" height="400" />
               }
               <div class="n-item__top">
-                <h3>{{ p.nombre }}</h3>
+                <h3>{{ p.nombre }}@if (p.picante) { <span class="n-hot" role="img" aria-label="Picante" title="Picante">🌶️</span> }</h3>
                 @if (p.sugerido) { <span class="n-tag">Sugerido de la casa</span> }
               </div>
               @if (p.desc) { <p class="n-desc">{{ p.desc }}</p> }

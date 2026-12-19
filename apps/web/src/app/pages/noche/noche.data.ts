@@ -14,6 +14,7 @@ export interface Plato {
   variantes?: Variante[];
   sugerido?: boolean;
   compartir?: boolean;
+  picante?: boolean;
   foto?: string;
   combina?: string;
 }
@@ -88,7 +89,7 @@ export const COMIDA: CartaNoche = {
       items: [
         { nombre: 'Acevichadas', precio: 14990 },
         { nombre: 'BBQ', precio: 14990 },
-        { nombre: 'Infierno', precio: 14990 },
+        { nombre: 'Infierno', precio: 14990, picante: true },
         { nombre: 'Anticuchera', precio: 14990 },
         { nombre: 'Ronda de alitas', desc: '4 sabores en un solo plato.', precio: 15990, compartir: true, sugerido: true },
       ],

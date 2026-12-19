@@ -68,3 +68,5 @@ h1, h2, h3 { color: var(--cream); }
   .n-hero, .n-main, .n-cross, .n-foot { max-width: 720px; }
   .n-items { grid-template-columns: 1fr 1fr; }
 }
+
+.n-hot { margin-left: .35rem; font-size: .95em; }
